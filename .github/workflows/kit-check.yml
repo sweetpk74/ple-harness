@@ -32,6 +32,8 @@ jobs:
           tail -c 6000 /tmp/kit-check.log >> "$GITHUB_STEP_SUMMARY"
           echo '```' >> "$GITHUB_STEP_SUMMARY"
           cat /tmp/kit-check.log
+          msg=$(tail -n 20 /tmp/kit-check.log | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
+          echo "::error title=Kit check output::$msg"
           exit $code
       # Dev run alag step hai, model proxy chahiye (docs/models.md):
       # - run: cd ple-kit && uv run python eval/run.py .. --env-file ../local.env
