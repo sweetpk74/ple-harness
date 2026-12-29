@@ -1,0 +1,28 @@
+# PLE kit check — GitHub Actions par (Umer ka repo, public)
+# Ye file tayyar hai, push Umer ke repo mein hoga: .github/workflows/kit-check.yml
+# Public repo par standard runner free/unlimited hai, Docker wahan chalta hai.
+# Secrets Umer khud repo Settings > Secrets mein dalega, chat mein kabhi nahi:
+#   HF_TOKEN (dataset read), MODEL_PROXY_KEY / VERTEXAI_PROJECT (google-cloud model)
+name: ple-kit-check
+on:
+  workflow_dispatch:
+jobs:
+  kit-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+      - name: Docker check
+        run: docker --version && docker run --rm hello-world
+      - name: uv lagao
+        uses: astral-sh/setup-uv@v5
+      - name: Harbor lagao
+        run: uv tool install harbor==0.20.0 --with websockets
+      - name: Kit clone karo
+        run: git clone --depth 1 https://github.com/google-research/ple.git ple-kit
+      - name: Kit check (harness repo root mein hai)
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: cd ple-kit && uv run python -m kit check ..
+      # Dev run alag step hai, model proxy chahiye (docs/models.md):
+      # - run: cd ple-kit && uv run python eval/run.py .. --env-file ../local.env
