@@ -23,6 +23,15 @@ jobs:
       - name: Kit check (harness repo root mein hai)
         env:
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
-        run: cd ple-kit && uv run python -m kit check ..
+        run: |
+          set +e
+          cd ple-kit && uv run python -m kit check .. > /tmp/kit-check.log 2>&1
+          code=$?
+          echo '## Kit check output' >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          tail -c 6000 /tmp/kit-check.log >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          cat /tmp/kit-check.log
+          exit $code
       # Dev run alag step hai, model proxy chahiye (docs/models.md):
       # - run: cd ple-kit && uv run python eval/run.py .. --env-file ../local.env
