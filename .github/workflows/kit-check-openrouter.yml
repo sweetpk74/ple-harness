@@ -1,0 +1,67 @@
+# PLE kit check — GitHub Actions par OpenRouter free model proxy ke saath.
+# $0: sirf :free models. Asal key GitHub Secret OPENROUTER_API_KEY se aati hai,
+# file/chat/log mein kabhi nahi. Secret na ho to workflow saaf ruk jata hai.
+name: ple-kit-check-openrouter
+on:
+  workflow_dispatch:
+jobs:
+  kit-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+      - name: Secret check (OPENROUTER_API_KEY)
+        env:
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+        run: |
+          if [ -z "$OPENROUTER_API_KEY" ]; then
+            echo "## Rukawat: OPENROUTER_API_KEY secret nahi hai" >> "$GITHUB_STEP_SUMMARY"
+            echo "Repo Settings > Secrets and variables > Actions > New repository secret" >> "$GITHUB_STEP_SUMMARY"
+            echo "Name: OPENROUTER_API_KEY, Value: apni OpenRouter key (chat mein kabhi nahi)" >> "$GITHUB_STEP_SUMMARY"
+            echo "::error title=Secret missing::OPENROUTER_API_KEY secret dalo, phir ye workflow dobara chalao"
+            exit 1
+          fi
+          echo "Secret maujood hai (value nahi dikhayi jati)"
+      - name: Docker check
+        run: docker --version && docker run --rm hello-world
+      - name: uv lagao
+        uses: astral-sh/setup-uv@v5
+      - name: Harbor lagao
+        run: uv tool install harbor==0.20.0 --with websockets
+      - name: Kit clone karo
+        run: git clone --depth 1 https://github.com/google-research/ple.git ple-kit
+      - name: Model proxy chalao (LiteLLM -> OpenRouter free)
+        env:
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+        run: |
+          KEY=$(openssl rand -hex 24)
+          echo "::add-mask::$KEY"
+          echo "MODEL_PROXY_KEY=$KEY" >> "$GITHUB_ENV"
+          export MODEL_PROXY_KEY="$KEY"
+          nohup uv run --no-project --python 3.11 --with 'litellm[proxy]==1.90.0' \
+            litellm --config model-proxy-openrouter.yaml --host 0.0.0.0 --port 4000 \
+            > /tmp/proxy.log 2>&1 &
+          for i in $(seq 1 60); do
+            if curl -sf -H "Authorization: Bearer $KEY" http://localhost:4000/v1/models > /tmp/models.json; then
+              echo "Proxy chal gaya"; cat /tmp/models.json; exit 0
+            fi
+            sleep 5
+          done
+          echo "::error title=Proxy fail::LiteLLM proxy 5 minute mein nahi chala"
+          tail -n 50 /tmp/proxy.log
+          exit 1
+      - name: Kit check (OpenRouter free proxy ke saath)
+        env:
+          MODEL_PROXY_URL: http://localhost:4000
+        run: |
+          set +e
+          cd ple-kit && uv run python -m kit check .. > /tmp/kit-check.log 2>&1
+          code=$?
+          echo '## Kit check output (OpenRouter free)' >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          tail -c 6000 /tmp/kit-check.log >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          cat /tmp/kit-check.log
+          msg=$(tail -n 20 /tmp/kit-check.log | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
+          if [ $code -ne 0 ]; then echo "::error title=Kit check output::$msg"; else echo "::notice title=Kit check output::$msg"; fi
+          exit $code
