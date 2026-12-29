@@ -20,7 +20,17 @@ jobs:
         run: uv tool install harbor==0.20.0 --with websockets
       - name: Kit clone karo
         run: git clone --depth 1 https://github.com/google-research/ple.git ple-kit
+      - name: Kit build (Docker bundle, model key nahi chahiye)
+        run: |
+          set +e
+          cd ple-kit && uv run python -m kit build .. > /tmp/kit-build.log 2>&1
+          code=$?
+          tail -n 30 /tmp/kit-build.log
+          msg=$(tail -n 20 /tmp/kit-build.log | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
+          if [ $code -ne 0 ]; then echo "::error title=Kit build output::$msg"; else echo "::notice title=Kit build output::$msg"; fi
+          exit $code
       - name: Kit check (harness repo root mein hai)
+        if: always()
         env:
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
         run: |
