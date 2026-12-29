@@ -1,0 +1,46 @@
+# PLE local kit check ke liye LiteLLM proxy config (OpenRouter free models).
+# Kit google-cloud/gemini-3.8-flash naam mangta hai; ye proxy usi naam ko
+# OpenRouter ke free (:free) models par bhejta hai. $0, koi paid model nahi.
+# Asal key sirf GitHub Secret OPENROUTER_API_KEY se aati hai, file mein nahi.
+# Ye sirf local/Actions kit check ke liye hai — competition entry mein
+# model_api google-cloud/gemini-3.8-flash hi rehta hai, wahan Google ka
+# apna gateway model deta hai.
+model_list:
+  - model_name: gemini-3.8-flash
+    litellm_params:
+      model: openrouter/nvidia/nemotron-3-ultra-550b-a55b:free
+      api_key: os.environ/OPENROUTER_API_KEY
+  - model_name: gemini-3.8-flash
+    litellm_params:
+      model: openrouter/prime-intellect/intellect-4:free
+      api_key: os.environ/OPENROUTER_API_KEY
+  - model_name: gemini-3.8-flash
+    litellm_params:
+      model: openrouter/google/gemma-4-31b-it:free
+      api_key: os.environ/OPENROUTER_API_KEY
+  - model_name: gemini-3.8-flash
+    litellm_params:
+      model: openrouter/z-ai/glm-5.3:free
+      api_key: os.environ/OPENROUTER_API_KEY
+  - model_name: gemini-3.8-flash-judge
+    litellm_params:
+      model: openrouter/nvidia/nemotron-3-ultra-550b-a55b:free
+      api_key: os.environ/OPENROUTER_API_KEY
+  - model_name: gemini-3.8-flash-judge
+    litellm_params:
+      model: openrouter/google/gemma-4-31b-it:free
+      api_key: os.environ/OPENROUTER_API_KEY
+
+litellm_settings:
+  drop_params: true
+  num_retries: 2
+  request_timeout: 1800
+
+router_settings:
+  routing_strategy: simple-shuffle
+  num_retries: 2
+  allowed_fails: 1
+  cooldown_time: 60
+
+general_settings:
+  master_key: os.environ/MODEL_PROXY_KEY
