@@ -5,7 +5,18 @@
 # Ye sirf local/Actions kit check ke liye hai — competition entry mein
 # model_api google-cloud/gemini-3.8-flash hi rehta hai, wahan Google ka
 # apna gateway model deta hai.
+#
+# 30 Dec 2026 raat update: pehla run google/gemma-4-31b-it:free ke upstream
+# 429 par fail hua tha. Ab pehla deployment openrouter/free router hai jo
+# har request par khud koi free model chunta hai, aur peeche zyada free
+# models fallback mein hain taake ek pool busy ho to doosra chal jaye.
+# Free limit: 50 requests/day (UTC midnight reset), 20/minute — is liye
+# retries mehdood rakhe hain, kit check chota rakha hai.
 model_list:
+  - model_name: gemini-3.8-flash
+    litellm_params:
+      model: openrouter/openrouter/free
+      api_key: os.environ/OPENROUTER_API_KEY
   - model_name: gemini-3.8-flash
     litellm_params:
       model: openrouter/nvidia/nemotron-3-ultra-550b-a55b:free
@@ -13,6 +24,14 @@ model_list:
   - model_name: gemini-3.8-flash
     litellm_params:
       model: openrouter/prime-intellect/intellect-4:free
+      api_key: os.environ/OPENROUTER_API_KEY
+  - model_name: gemini-3.8-flash
+    litellm_params:
+      model: openrouter/google/gemma-4-26b-a4b-it:free
+      api_key: os.environ/OPENROUTER_API_KEY
+  - model_name: gemini-3.8-flash
+    litellm_params:
+      model: openrouter/nvidia/nemotron-3.5-super-vl:free
       api_key: os.environ/OPENROUTER_API_KEY
   - model_name: gemini-3.8-flash
     litellm_params:
@@ -24,11 +43,15 @@ model_list:
       api_key: os.environ/OPENROUTER_API_KEY
   - model_name: gemini-3.8-flash-judge
     litellm_params:
+      model: openrouter/openrouter/free
+      api_key: os.environ/OPENROUTER_API_KEY
+  - model_name: gemini-3.8-flash-judge
+    litellm_params:
       model: openrouter/nvidia/nemotron-3-ultra-550b-a55b:free
       api_key: os.environ/OPENROUTER_API_KEY
   - model_name: gemini-3.8-flash-judge
     litellm_params:
-      model: openrouter/google/gemma-4-31b-it:free
+      model: openrouter/google/gemma-4-26b-a4b-it:free
       api_key: os.environ/OPENROUTER_API_KEY
 
 litellm_settings:
@@ -38,9 +61,9 @@ litellm_settings:
 
 router_settings:
   routing_strategy: simple-shuffle
-  num_retries: 2
+  num_retries: 3
   allowed_fails: 1
-  cooldown_time: 60
+  cooldown_time: 120
 
 general_settings:
   master_key: os.environ/MODEL_PROXY_KEY
